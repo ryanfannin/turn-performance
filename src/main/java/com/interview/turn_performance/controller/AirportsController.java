@@ -5,17 +5,25 @@ import com.interview.turn_performance.dto.AirportPerformance;
 import com.interview.turn_performance.dto.AirportPerformanceDetail;
 import com.interview.turn_performance.dto.PerformanceSummary;
 import com.interview.turn_performance.dto.SlaDefinition;
-import org.springframework.stereotype.Controller;
+import com.interview.turn_performance.service.SlaService;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RestController;
 
-@Controller
+@RestController
 @RequestMapping("/api/airports")
+@RequiredArgsConstructor
 public class AirportsController {
 
+    private final SlaService slaService;
+
     @GetMapping("/slas")
-    public SlaDefinition getSlas(String request) {
-        throw new UnsupportedOperationException("Not implemented yet");
+    public List<SlaDefinition> getSlas() {
+        return slaService.getSlas();
     }
 
     @GetMapping("/performance")
