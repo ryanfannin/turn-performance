@@ -1,7 +1,12 @@
 package com.interview.turn_performance.controller;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -28,12 +33,6 @@ public class AirportsControllerTest {
                 .andExpect(jsonPath("$", hasSize(5)))
                 .andExpect(jsonPath("$[*].airportCode").isNotEmpty())
                 .andExpect(jsonPath("$[*].targetTurnMinutes").isNotEmpty());
-    }
-
-    @Test
-    void testGetPerformance() throws Exception {
-        mockMvc.perform(get("/api/airports/performance?from=2026-08-01&to=2026-08-31"))
-                .andExpect(status().isOk());
     }
 
     @ParameterizedTest
@@ -82,6 +81,45 @@ public class AirportsControllerTest {
                 .andExpect(jsonPath("$.turnCount").value(0))
                 .andExpect(jsonPath("$.turns", hasSize(0)))
                 .andExpect(jsonPath("$.dailyPerformance", hasSize(0)));
+    }
+
+    @Test
+    void thatPerformanceSummaryContainsEveryAirport() throws Exception {
+        mockMvc.perform(get("/api/airports/performance?from=2026-08-04&to=2026-08-05"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.from").value("2026-08-04"))
+                .andExpect(jsonPath("$.to").value("2026-08-05"))
+                .andExpect(jsonPath("$.airports", hasSize(5)))
+                .andExpect(jsonPath("$.airports[*].airportCode").value(containsInAnyOrder("LGW", "LTN", "MAN", "BRS", "AMS")))
+                .andExpect(jsonPath("$.airports[?(@.airportCode=='LGW')].turnCount").value(8))
+                .andExpect(jsonPath("$.airports[?(@.airportCode=='LGW')].turnsMeetingSla").value(7))
+                .andExpect(jsonPath("$.airports[?(@.airportCode=='LGW')].slaCompliancePercentage").value(87.5))
+                .andExpect(jsonPath("$.airports[?(@.airportCode=='LGW')].dailyPerformance[*].date", hasSize(2)));
+    }
+
+    @Test
+    void thatPerformanceSummaryIsEmptyForARangeWithNoData() throws Exception {
+        mockMvc.perform(get("/api/airports/performance?from=2025-01-01&to=2025-01-02"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.airports", hasSize(5)))
+                .andExpect(jsonPath("$.airports[*].turnCount").value(everyItem(is(0))))
+                .andExpect(jsonPath("$.airports[*].dailyPerformance").value(everyItem(hasSize(0))));
+    }
+
+    @Test
+    void thatCorsHeadersAreReturnedForAllowedOrigin() throws Exception {
+        mockMvc.perform(get("/api/airports/slas").header("Origin", "http://localhost:5173"))
+                .andExpect(status().isOk())
+                .andExpect(header().exists("Access-Control-Allow-Origin"));
+    }
+
+    @Test
+    void thatCorsPreflightIsAllowedForAllowedOrigin() throws Exception {
+        mockMvc.perform(options("/api/airports/slas")
+                        .header("Origin", "http://localhost:3000")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isOk())
+                .andExpect(header().exists("Access-Control-Allow-Origin"));
     }
 
 }

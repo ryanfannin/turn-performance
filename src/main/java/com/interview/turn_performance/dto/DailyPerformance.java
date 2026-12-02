@@ -1,9 +1,9 @@
 package com.interview.turn_performance.dto;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
-public record DailyPerformance(LocalDateTime date, int turnCount,
+public record DailyPerformance(LocalDate date, int turnCount,
                                BigDecimal averageTurnMinutes, BigDecimal slaCompliancePercentage) {
 
 }

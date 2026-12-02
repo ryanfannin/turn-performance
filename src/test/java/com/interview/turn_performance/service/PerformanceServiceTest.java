@@ -154,16 +154,58 @@ public class PerformanceServiceTest {
         assertThat(result.dailyPerformance()).hasSize(2);
 
         final var day3 = result.dailyPerformance().get(0);
-        assertThat(day3.date()).isEqualTo(at(3, 0, 0));
+        assertThat(day3.date()).isEqualTo(at(3, 0, 0).toLocalDate());
         assertThat(day3.turnCount()).isEqualTo(2);
         assertThat(day3.averageTurnMinutes()).isEqualByComparingTo("43.00");
         assertThat(day3.slaCompliancePercentage()).isEqualByComparingTo("50.00");
 
         final var day4 = result.dailyPerformance().get(1);
-        assertThat(day4.date()).isEqualTo(at(4, 0, 0));
+        assertThat(day4.date()).isEqualTo(at(4, 0, 0).toLocalDate());
         assertThat(day4.turnCount()).isEqualTo(1);
         assertThat(day4.averageTurnMinutes()).isEqualByComparingTo("30.00");
         assertThat(day4.slaCompliancePercentage()).isEqualByComparingTo(BigDecimal.valueOf(100));
+    }
+
+    @Test
+    void thatSummaryContainsEveryAirportWithItsOwnFigures() {
+        givenSla(40);
+        for (final var other : List.of("LTN", "MAN", "BRS", "AMS")) {
+            when(slaDefinitionRepository.findByAirportCode(other)).thenReturn(new SlaDefinition(other, 40));
+        }
+        givenTurn("EZY1", at(3, 6, 0), 30);
+        givenTurn("EZY2", at(3, 7, 0), 50);
+        when(turnEventRepository.findAllByAirportCodeAndEventTypeAndEventDateTimeBetweenOrderByEventDateTime(
+                eq("LTN"), eq("aircraftArrival"), any(), any())).thenReturn(List.of());
+
+        final var summary = service.getPerformance(FROM, TO);
+
+        assertThat(summary.from()).isEqualTo(FROM);
+        assertThat(summary.to()).isEqualTo(TO);
+        assertThat(summary.airports()).extracting(a -> a.airportCode())
+                .containsExactly("LGW", "LTN", "MAN", "BRS", "AMS");
+
+        final var lgw = summary.airports().getFirst();
+        assertThat(lgw.turnCount()).isEqualTo(2);
+        assertThat(lgw.averageTurnMinutes()).isEqualByComparingTo("40.00");
+        assertThat(lgw.turnsMeetingSla()).isEqualTo(1);
+        assertThat(lgw.turnsMissingSla()).isEqualTo(1);
+        assertThat(lgw.slaCompliancePercentage()).isEqualByComparingTo("50.00");
+        assertThat(lgw.dailyPerformance()).hasSize(1);
+    }
+
+    @Test
+    void thatSummaryReturnsZeroedAirportsWhenThereIsNoData() {
+        for (final var code : List.of("LGW", "LTN", "MAN", "BRS", "AMS")) {
+            when(slaDefinitionRepository.findByAirportCode(code)).thenReturn(new SlaDefinition(code, 40));
+        }
+
+        final var summary = service.getPerformance(FROM, TO);
+
+        assertThat(summary.airports()).hasSize(5).allSatisfy(airport -> {
+            assertThat(airport.turnCount()).isZero();
+            assertThat(airport.dailyPerformance()).isEmpty();
+            assertThat(airport.slaCompliancePercentage()).isEqualByComparingTo("0");
+        });
     }
 
     private void givenSla(final int targetMinutes) {

@@ -9,6 +9,7 @@ import com.interview.turn_performance.service.SlaService;
 import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/airports")
 @RequiredArgsConstructor
+@Slf4j
 public class AirportsController {
 
     private final SlaService slaService;
@@ -26,6 +28,7 @@ public class AirportsController {
 
     @GetMapping("/slas")
     public List<SlaDefinition> getSlas() {
+        log.info("Getting SLAs");
         return slaService.getSlas();
     }
 
@@ -33,7 +36,8 @@ public class AirportsController {
     public PerformanceSummary getPerformance(
             @RequestParam(required = true) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = true) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        log.info("Getting performance from {} to {}", from, to);
+        return performanceService.getPerformance(from, to);
     }
 
     @GetMapping("{airportCode}/performance")
@@ -41,6 +45,7 @@ public class AirportsController {
             @PathVariable String airportCode,
             @RequestParam(required = true) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = true) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        log.info("Getting performance for airport {} from {} to {}", airportCode, from, to);
         return performanceService.getPerformanceForAirport(airportCode, from, to);
     }
 }

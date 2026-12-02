@@ -1,9 +1,11 @@
 package com.interview.turn_performance.service;
 
 
+import com.interview.turn_performance.dto.AirportPerformance;
 import com.interview.turn_performance.dto.AirportPerformanceDetail;
 import com.interview.turn_performance.dto.DailyPerformance;
 import com.interview.turn_performance.dto.Operation;
+import com.interview.turn_performance.dto.PerformanceSummary;
 import com.interview.turn_performance.dto.Turn;
 import com.interview.turn_performance.entity.SlaDefinition;
 import com.interview.turn_performance.entity.TurnEvent;
@@ -33,13 +35,25 @@ public class PerformanceService {
     private static final String DEPARTURE = "aircraftDeparture";
     private static final String STARTED = "STARTED";
     private static final String COMPLETED = "COMPLETED";
+    private static final List<String> AIRPORT_CODES = List.of("LGW", "LTN", "MAN", "BRS", "AMS");
 
     private final TurnEventRepository turnEventRepository;
     private final SlaDefinitionRepository slaDefinitionRepository;
 
 
-    public AirportPerformanceDetail getPerformanceForAirport(String airportCode, LocalDate from, LocalDate to) {
+    public PerformanceSummary getPerformance(LocalDate from, LocalDate to) {
+        final var airportPerformances = new ArrayList<AirportPerformance>();
+        for (final var airportCode : AIRPORT_CODES) {
+            final var performanceDetail = getPerformanceForAirport(airportCode, from, to);
+            airportPerformances.add(new AirportPerformance(airportCode, performanceDetail.turnCount(), performanceDetail.averageTurnMinutes(),
+                    performanceDetail.turnsMeetingSla(), performanceDetail.turnsMissingSla(), performanceDetail.slaCompliancePercentage(), performanceDetail.dailyPerformance()));
+        }
 
+        return new PerformanceSummary(from, to, airportPerformances);
+    }
+
+
+    public AirportPerformanceDetail getPerformanceForAirport(String airportCode, LocalDate from, LocalDate to) {
         final var arrivalEvents = turnEventRepository.findAllByAirportCodeAndEventTypeAndEventDateTimeBetweenOrderByEventDateTime(airportCode, ARRIVAL, from.atStartOfDay(), to.atTime(LocalTime.MAX));
         final var slaDefinition = slaDefinitionRepository.findByAirportCode(airportCode);
 
@@ -54,7 +68,7 @@ public class PerformanceService {
         final var dailyPerformance = turns.stream()
                 .collect(Collectors.groupingBy(turn -> turn.arrivalDateTime().toLocalDate(), TreeMap::new, Collectors.toList()))
                 .entrySet().stream()
-                .map(day -> new DailyPerformance(day.getKey().atStartOfDay(), day.getValue().size(),
+                .map(day -> new DailyPerformance(day.getKey(), day.getValue().size(),
                         calculateAverageMinutes(day.getValue()), calculateSlaCompliance(day.getValue())))
                 .toList();
 

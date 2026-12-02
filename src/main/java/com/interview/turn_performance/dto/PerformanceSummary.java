@@ -1,8 +1,8 @@
 package com.interview.turn_performance.dto;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 
-public record PerformanceSummary(LocalDateTime from, LocalDateTime to, List<AirportPerformance> airports) {
+public record PerformanceSummary(LocalDate from, LocalDate to, List<AirportPerformance> airports) {
 
 }

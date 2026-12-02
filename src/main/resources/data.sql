@@ -1407,4 +1407,3 @@ VALUES
     ('evt-001064', 'EZY8203', 'LTN', 'aircraftCleaning', 'STARTED', '2026-08-08T12:21:00'),
     ('evt-000997', 'EZY8504', 'AMS', 'aircraftLoading', 'COMPLETED', '2026-08-07T15:29:00'),
     ('evt-000365', 'EZY8501', 'AMS', 'aircraftCleaning', 'COMPLETED', '2026-08-04T06:28:00');
-
