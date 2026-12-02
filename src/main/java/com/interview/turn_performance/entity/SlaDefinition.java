@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
-public class SlaDefinitionEntity {
+public class SlaDefinition {
 
     @Id
     @Column(name = "airport_code", length = 3)
