@@ -41,6 +41,6 @@ public class AirportsController {
             @PathVariable String airportCode,
             @RequestParam(required = true) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = true) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return performanceService.getPerformanceForAirport(airportCode);
+        return performanceService.getPerformanceForAirport(airportCode, from, to);
     }
 }

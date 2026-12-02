@@ -45,12 +45,6 @@ public class AirportsControllerTest {
     }
 
     @Test
-    void testGetAirportPerformance() throws Exception {
-        mockMvc.perform(get("/api/airports/LTN/performance?from=2026-08-01&to=2026-08-31"))
-                .andExpect(status().isOk());
-    }
-
-    @Test
     void thatUnknownAirportReturnsNotFound() throws Exception {
         mockMvc.perform(get("/api/airports/LAX/performance?from=2026-08-01&to=2026-08-31"))
                 .andExpect(status().isNotFound());
@@ -64,5 +58,30 @@ public class AirportsControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void thatAirportPerformanceIsCalculatedFromSeededData() throws Exception {
+        mockMvc.perform(get("/api/airports/LGW/performance?from=2026-08-04&to=2026-08-05"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.airportCode").value("LGW"))
+                .andExpect(jsonPath("$.from").value("2026-08-04"))
+                .andExpect(jsonPath("$.to").value("2026-08-05"))
+                .andExpect(jsonPath("$.turnCount").value(8))
+                .andExpect(jsonPath("$.turns", hasSize(8)))
+                .andExpect(jsonPath("$.turnsMeetingSla").value(7))
+                .andExpect(jsonPath("$.turnsMissingSla").value(1))
+                .andExpect(jsonPath("$.averageTurnMinutes").value(36.38))
+                .andExpect(jsonPath("$.slaCompliancePercentage").value(87.5))
+                .andExpect(jsonPath("$.dailyPerformance", hasSize(2)))
+                .andExpect(jsonPath("$.turns[0].operations", hasSize(4)));
+    }
+
+    @Test
+    void thatNoArrivalsInRangeReturnsEmptyPerformance() throws Exception {
+        mockMvc.perform(get("/api/airports/LGW/performance?from=2025-01-01&to=2025-01-02"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.turnCount").value(0))
+                .andExpect(jsonPath("$.turns", hasSize(0)))
+                .andExpect(jsonPath("$.dailyPerformance", hasSize(0)));
+    }
 
 }
