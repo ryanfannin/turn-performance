@@ -68,3 +68,5 @@ database, likely a DynamoDB or similar as there's no relational data here.
 - Flights are determined by the next 10 events after an arrival. This is to counter any flights that landed at midnight, and might have their events spill into the next day. 
 It does mean there is a possibility that incomplete flight data could cause some errors here, this would be something I'd improve given more time. Perhaps using a FSM or 
 similar to track the state of a flight and only consider it complete when we have a departure event.
+
+Link for talk through: https://cap.so/s/k03hj7mkhwrm8e4 
